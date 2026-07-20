@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سوق عبد المجيد محمود الحضاري</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=Tajawal:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#090F17; --bg-gradient: radial-gradient(circle at 10% 10%, #132238 0%, #090F17 70%);
+    --surface:rgba(18, 30, 49, 0.75); --surface-alt:rgba(24, 40, 65, 0.85);
+    --border:rgba(51, 75, 107, 0.4); --border-hover:rgba(212, 175, 55, 0.5);
+    --text:#F1F5F9; --muted:#94A3B8;
+    --brass:#E6C567; --brass-dim:#C5A045;
+    --good:#10B981; --bad:#EF4444; --warn:#F59E0B;
+    --font-display:'Cairo',sans-serif; --font-body:'Tajawal',sans-serif; --font-mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg-gradient); background-attachment: fixed;
+    color:var(--text); font-family:var(--font-body); padding:30px 20px 60px; min-height:100vh;
+  }
+  .wrap{max-width:1200px; margin:0 auto;}
+  
+  header.top{ 
+    display:flex; align-items:flex-end; justify-content:space-between; 
+    background: var(--surface); backdrop-filter: blur(12px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+    margin-bottom: 24px; flex-wrap:wrap; gap:16px;
+    box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+  }
+  .eyebrow{font-family:var(--font-mono); font-size:11px; letter-spacing:2px; color:var(--brass); text-transform:uppercase; margin-bottom:6px;}
+  h1{font-family:var(--font-display); font-weight:900; font-size:24px; color:#fff;}
+  .market-name-edit{ display:flex; align-items:center; gap:8px; margin-top:8px;}
+  .market-name-edit input{ background:rgba(0,0,0,0.2); border:none; border-bottom:1px dashed var(--brass-dim); color:var(--brass); font-family:var(--font-display); font-weight:800; font-size:15px; padding:2px 6px; min-width:180px; border-radius:4px;}
+  .market-name-edit input:focus{ outline:none; border-bottom-color:var(--brass); background:rgba(0,0,0,0.4);}
+  .settings-inline{ font-family:var(--font-mono); font-size:12px; color:var(--muted); display:flex; align-items:center; gap:8px;}
+  .settings-inline input{ width:65px; background:rgba(0,0,0,0.3); border:1px solid var(--border); color:var(--text); padding:6px; border-radius:8px; font-family:var(--font-mono); text-align:center;}
+
+  .kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(155px, 1fr)); gap:14px; margin-bottom:24px;}
+  .kpi{ 
+    background: var(--surface); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 14px; padding: 18px; 
+    position: relative; overflow: hidden; transition: transform 0.2s, border-color 0.2s;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .kpi:hover{ transform: translateY(-2px); border-color: var(--border-hover); }
+  .kpi::before{content:''; position:absolute; top:0; right:0; width:4px; height:100%; background:var(--brass-dim);}
+  .kpi.warn::before{ background:var(--warn);}
+  .kpi.bad::before{ background:var(--bad);}
+  .kpi .label{font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:500;}
+  .kpi .value{font-family:var(--font-mono); font-size:22px; font-weight:600; color:#fff;}
+  .kpi .value.warn{ color:var(--warn);}
+  .kpi .value.bad{ color:var(--bad);}
+  .kpi .sub{font-size:11px; color:var(--muted); margin-top:6px;}
+
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;}
+  .panel{ 
+    background: var(--surface); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .panel h2{font-family:var(--font-display); font-size:15px; font-weight:800; margin-bottom:4px; color:#fff;}
+  .panel .desc{font-size:12px; color:var(--muted); margin-bottom:16px;}
+  .chart-wrap{ position:relative; }
+  .chart-center-label{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); text-align:center; pointer-events:none;}
+  .chart-center-label .big{ font-family:var(--font-mono); font-size:24px; font-weight:600; color:#fff;}
+  .chart-center-label .small{ font-size:10px; color:var(--muted); text-transform:uppercase;}
+
+  /* search and filter */
+  .search-panel{ 
+    background: var(--surface); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .search-box{ display:flex; flex-wrap:wrap; gap:12px;}
+  .search-box input{ 
+    flex:2; min-width:230px; background: rgba(0,0,0,0.3); 
+    border: 1px solid var(--border); color: var(--text); padding: 12px 16px; 
+    border-radius: 10px; font-family: var(--font-body); font-size: 14px;
+    transition: all 0.2s;
+  }
+  .search-box input:focus{ outline:none; border-color:var(--brass); background:rgba(0,0,0,0.5); box-shadow:0 0 0 3px rgba(230,197,103,0.15);}
+  
+  .filter-select {
+    flex: 1; min-width: 150px; background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border); color: var(--text); padding: 0 14px;
+    border-radius: 10px; font-family: var(--font-body); font-size: 13px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-select:focus { outline: none; border-color: var(--brass); background:rgba(0,0,0,0.5); box-shadow:0 0 0 3px rgba(230,197,103,0.15);}
+
+  .profile-cards{ margin-top:18px; display:flex; flex-direction:column; gap:14px;}
+  .profile-card{ 
+    background: var(--surface-alt); border: 1px solid var(--border); 
+    border-radius: 14px; padding: 20px; border-right: 5px solid var(--brass);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  }
+  .profile-card.expired{ border-right-color:var(--bad); opacity:0.85;}
+  .profile-card.expiring{ border-right-color:var(--warn);}
+  .profile-head{ display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
+  .profile-head .name{ font-family:var(--font-display); font-weight:800; font-size:17px; color:#fff;}
+  
+  .status-badge{ font-size:11px; padding:5px 14px; border-radius:20px; font-family:var(--font-mono); font-weight:500;}
+  .status-badge.active{ background:rgba(16,185,129,0.15); color:var(--good); border:1px solid rgba(16,185,129,0.3);}
+  .status-badge.expiring{ background:rgba(245,158,11,0.15); color:var(--warn); border:1px solid rgba(245,158,11,0.3);}
+  .status-badge.expired{ background:rgba(239,68,68,0.15); color:var(--bad); border:1px solid rgba(239,68,68,0.3);}
+  .status-badge.unknown{ background:rgba(148,163,184,0.1); color:var(--muted); border:1px solid var(--border);}
+  
+  .profile-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:16px;}
+  .pf-item .k{ font-size:11px; color:var(--muted); margin-bottom:4px; display:flex; align-items:center; gap:5px;}
+  .pf-item .v{ font-family:var(--font-mono); font-size:14px; color:#fff;}
+  .pf-item .v.unit{ color:var(--brass); font-weight:600; font-size:16px;}
+  .no-result{ text-align:center; padding:24px; color:var(--muted); font-size:13px;}
+
+  /* table */
+  .table-panel{ 
+    background: var(--surface); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  }
+  .table-panel-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;}
+  
+  .btn-primary{ 
+    background: linear-gradient(135deg, var(--brass) 0%, var(--brass-dim) 100%); 
+    color: #090F17; border: none; padding: 10px 20px; border-radius: 10px; 
+    font-family: var(--font-body); font-weight: 700; font-size: 13px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(230,197,103,0.25); transition: transform 0.2s, opacity 0.2s;
+  }
+  .btn-primary:hover{ transform: translateY(-1px); opacity: 0.95; }
+  
+  .btn-ghost{ 
+    background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: var(--muted); 
+    padding: 9px 16px; border-radius: 10px; font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-ghost:hover{ border-color: var(--brass); color: var(--brass); background: rgba(0,0,0,0.4); }
+  
+  .table-wrap{ overflow-x:auto;}
+  table{ width:100%; border-collapse:collapse; font-size:13px;}
+  thead th{ text-align:right; font-size:11px; color:var(--muted); font-weight:600; padding:12px; border-bottom:1px solid var(--border); white-space:nowrap;}
+  tbody td{ padding:12px; border-bottom:1px solid rgba(51,75,107,0.25); vertical-align:middle; white-space:nowrap; color:#E2E8F0;}
+  tbody tr:hover{ background:rgba(230,197,103,0.03);}
+  .mono{ font-family:var(--font-mono); font-size:12px;}
+  .row-actions{ display:flex; gap:6px;}
+  
+  .icon-btn{ 
+    background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: var(--muted); 
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 12px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .icon-btn:hover{ border-color: var(--brass); color: var(--brass); background: rgba(0,0,0,0.4); }
+  .icon-btn.del:hover{ border-color: var(--bad); color: var(--bad); }
+  
+  .empty-state{ text-align:center; padding:45px 20px; color:var(--muted);}
+  .empty-state .big-icon{ font-size:38px; margin-bottom:12px;}
+
+  /* modal */
+  .overlay{ position:fixed; inset:0; background:rgba(5, 9, 15, 0.8); backdrop-filter: blur(8px); display:none; align-items:center; justify-content:center; z-index:50; padding:20px;}
+  .overlay.show{ display:flex;}
+  .modal{ 
+    background: #111C2E; border: 1px solid var(--border); border-radius: 18px; 
+    padding: 28px; width: 100%; max-width: 660px; max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .modal h3{ font-family:var(--font-display); font-size:18px; font-weight:800; margin-bottom:20px; color:#fff;}
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .form-field{ display:flex; flex-direction:column; gap:6px;}
+  .form-field.full{ grid-column:1/-1;}
+  .form-field label{ font-size:12px; color:var(--muted); font-weight:500;}
+  .form-field label .req{ color:var(--bad);}
+  .form-field input, .form-field select{ 
+    background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text); 
+    padding: 10px 14px; border-radius: 10px; font-family: var(--font-body); font-size: 13px;
+    transition: all 0.2s;
+  }
+  .form-field input:focus, .form-field select:focus{ outline:none; border-color:var(--brass); background:rgba(0,0,0,0.5); box-shadow:0 0 0 3px rgba(230,197,103,0.15);}
+  .form-hint{ font-size:11px; color:var(--warn); min-height:14px;}
+  .modal-actions{ display:flex; justify-content:flex-end; gap:12px; margin-top:24px; border-top:1px solid var(--border); padding-top:18px;}
+  .btn-cancel{ background:transparent; border:1px solid var(--border); color:var(--muted); padding:10px 20px; border-radius:10px; cursor:pointer; font-size:13px; transition:all 0.2s;}
+  .btn-cancel:hover{ background:rgba(255,255,255,0.05); color:#fff; }
+
+  .loading-msg{ text-align:center; padding:60px 20px; color:var(--muted); font-family:var(--font-mono); font-size:13px;}
+  footer{ margin-top:30px; padding-top:16px; border-top:1px solid var(--border); font-size:11px; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;}
+
+  @media (max-width:860px){ .kpis{grid-template-columns:repeat(2,1fr);} .grid2{grid-template-columns:1fr;} .form-grid{grid-template-columns:1fr;} }
+
+  /* monthly payments tracker */
+  .pay-tracker{ margin-top:16px; padding-top:16px; border-top:1px dashed var(--border);}
+  .pay-tracker-head{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+  .pay-tracker-head .title{ font-size:12px; color:var(--muted);}
+  .pay-year-select{ background:rgba(0,0,0,0.3); border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:8px; font-family:var(--font-mono); font-size:12px;}
+  .pay-summary{ font-size:12px; font-family:var(--font-mono); font-weight:500;}
+  .pay-summary.ok{ color:var(--good);}
+  .pay-summary.bad{ color:var(--bad);}
+  .month-grid{ display:grid; grid-template-columns:repeat(6,1fr); gap:8px;}
+  .month-btn{ border:1px solid var(--border); background:rgba(0,0,0,0.2); color:var(--muted); border-radius:8px; padding:8px 4px; font-size:11px; cursor:pointer; text-align:center; font-family:var(--font-body); transition:all 0.15s;}
+  .month-btn.paid{ background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.4); color:var(--good); font-weight:700;}
+  .month-btn.due{ background:rgba(239,68,68,0.15); border-color:rgba(239,68,68,0.4); color:var(--bad); font-weight:700;}
+  .month-btn.future{ opacity:0.35; cursor:not-allowed;}
+  .month-btn:hover:not(.future){ border-color:var(--brass); color:var(--brass); background:rgba(230,197,103,0.05);}
+
+  /* history log */
+  .history-log{ margin-top:16px; padding-top:16px; border-top:1px dashed var(--border);}
+  .history-log .title{ font-size:12px; color:var(--muted); margin-bottom:10px;}
+  .history-item{ display:flex; gap:12px; align-items:baseline; font-size:12px; padding:6px 0; border-bottom:1px solid rgba(51,75,107,0.2);}
+  .history-item .h-date{ font-family:var(--font-mono); color:var(--brass); white-space:nowrap;}
+  .history-item .h-type{ padding:2px 8px; border-radius:6px; font-size:10px; white-space:nowrap;}
+  .history-item .h-type.new{ background:rgba(16,185,129,0.15); color:var(--good);}
+  .history-item .h-type.transfer{ background:rgba(245,158,11,0.15); color:var(--warn);}
+  .history-item .h-type.end{ background:rgba(239,68,68,0.15); color:var(--bad);}
+  .history-item .h-note{ color:var(--muted);}
+  .action-type-badge{ font-size:10px; padding:3px 10px; border-radius:8px; font-family:var(--font-mono); font-weight:500;}
+  .action-type-badge.new{ background:rgba(16,185,129,0.15); color:var(--good); border:1px solid rgba(16,185,129,0.3);}
+  .action-type-badge.transfer{ background:rgba(245,158,11,0.15); color:var(--warn); border:1px solid rgba(245,158,11,0.3);}
+  .action-type-badge.end{ background:rgba(239,68,68,0.15); color:var(--bad); border:1px solid rgba(239,68,68,0.3);}
+
+  /* auth screen */
+  .auth-wrap{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;}
+  .auth-box{ 
+    background: #111C2E; border: 1px solid var(--border); border-radius: 20px; 
+    padding: 38px 32px; width: 100%; max-width: 400px; box-shadow: 0 25px 60px rgba(0,0,0,0.7);
+  }
+  .auth-box .eyebrow{ text-align:center; }
+  .auth-box h1{ text-align:center; font-size:22px; margin-bottom:8px; color:#fff;}
+  .auth-box .auth-sub{ text-align:center; font-size:12px; color:var(--muted); margin-bottom:24px;}
+  .auth-field{ display:flex; flex-direction:column; gap:6px; margin-bottom:16px;}
+  .auth-field label{ font-size:12px; color:var(--muted); font-weight:500;}
+  .auth-field input{ 
+    background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text); 
+    padding: 12px 14px; border-radius: 10px; font-family: var(--font-body); font-size: 14px;
+    transition: all 0.2s;
+  }
+  .auth-field input:focus{ outline:none; border-color:var(--brass); background:rgba(0,0,0,0.5); box-shadow:0 0 0 3px rgba(230,197,103,0.15);}
+  .auth-error{ font-size:12px; color:var(--bad); min-height:16px; text-align:center; margin-bottom:8px;}
+  .auth-box button[type="submit"]{ width:100%; margin-top:8px; padding:12px; font-size:14px;}
+  .auth-switch{ text-align:center; margin-top:18px; font-size:12px; color:var(--muted);}
+  .auth-switch a{ color:var(--brass); cursor:pointer; text-decoration:underline;}
+  
+  .topbar-user{ display:flex; align-items:center; gap:10px; font-family:var(--font-mono); font-size:12px; color:var(--muted);}
+  .topbar-user button{ 
+    background: rgba(0,0,0,0.2); border: 1px solid var(--border); color: var(--muted); 
+    padding: 6px 12px; border-radius: 8px; font-size: 11px; cursor: pointer; transition: all 0.2s;
+  }
+  .topbar-user button:hover{ border-color: var(--bad); color: var(--bad); background:rgba(239,68,68,0.1); }
+</style>
+</head>
+<body>
+
+<div class="auth-wrap" id="auth-screen" style="display:none;">
+  <div class="auth-box">
+    <div class="eyebrow">قاعدة بيانات المستأجرين</div>
+    <h1 id="auth-title">تسجيل الدخول</h1>
+    <div class="auth-sub" id="auth-sub">من فضلك سجّل الدخول للمتابعة</div>
+    <div class="auth-error" id="auth-error"></div>
+    <form id="auth-form">
+      <div class="auth-field">
+        <label>اسم المستخدم</label>
+        <input type="text" id="auth-username" autocomplete="username" required>
+      </div>
+      <div class="auth-field">
+        <label>كلمة السر</label>
+        <input type="password" id="auth-password" autocomplete="current-password" required>
+      </div>
+      <div class="auth-field" id="auth-confirm-field" style="display:none;">
+        <label>تأكيد كلمة السر</label>
+        <input type="password" id="auth-password-confirm" autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn-primary" id="auth-submit-btn">دخول</button>
+    </form>
+    <div class="auth-switch" id="auth-switch"></div>
+  </div>
+</div>
+
+<div class="wrap" id="app" style="display:none;">
+  <div class="loading-msg" id="loading">جارِ تحميل البيانات...</div>
+</div>
+
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title">إضافة مستأجر جديد</h3>
+    <form id="tenant-form">
+      <div class="form-grid">
+        <div class="form-field full">
+          <label>اسم المستأجر <span class="req">*</span></label>
+          <input type="text" id="f-name" required>
+        </div>
+        <div class="form-field full" style="background:rgba(0,0,0,0.2); border:1px solid var(--border); border-radius:10px; padding:12px;">
+          <label>نوع الإجراء <span class="req">*</span></label>
+          <select id="f-action-type">
+            <option value="new">تعاقد جديد</option>
+            <option value="transfer">نقل من وحدة إلى وحدة</option>
+            <option value="end">إنهاء تعاقد</option>
+          </select>
+        </div>
+        <div class="form-field full" id="prev-unit-field" style="display:none;">
+          <label>الوحدة المنقول منها</label>
+          <input type="text" id="f-prev-unit" placeholder="رقم الوحدة القديمة">
+        </div>
+        <div class="form-field">
+          <label>رقم الهاتف</label>
+          <input type="tel" id="f-phone" placeholder="01xxxxxxxxx">
+        </div>
+        <div class="form-field">
+          <label>الرقم القومي</label>
+          <input type="text" id="f-national-id" placeholder="14 رقم" maxlength="14" inputmode="numeric" pattern="[0-9]{14}">
+        </div>
+        <div class="form-field">
+          <label>رقم الوحدة <span class="req">*</span></label>
+          <input type="text" id="f-unit" required>
+        </div>
+        <div class="form-field full">
+          <label>نوع النشاط / المحل</label>
+          <input type="text" id="f-activity" list="activity-list" placeholder="مثال: بقالة، ملابس، مطعم...">
+          <datalist id="activity-list"></datalist>
+        </div>
+        <div class="form-field">
+          <label>قيمة الإيجار الشهري (ج.م)</label>
+          <input type="number" id="f-rent" min="0" step="1">
+        </div>
+        <div class="form-field">
+          <label>مبلغ التأمين (ج.م)</label>
+          <input type="number" id="f-deposit" min="0" step="1">
+        </div>
+        <div class="form-field">
+          <label>طريقة الدفع</label>
+          <select id="f-payment">
+            <option value="نقدي">نقدي</option>
+            <option value="تحويل بنكي">تحويل بنكي</option>
+            <option value="شيكات">شيكات</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>الغرامات (ج.م)</label>
+          <input type="number" id="f-fines" min="0" step="1" placeholder="0">
+        </div>
+        <div class="form-field">
+          <label>تاريخ بداية العقد</label>
+          <input type="date" id="f-start">
+        </div>
+        <div class="form-field">
+          <label>تاريخ نهاية العقد</label>
+          <input type="date" id="f-end">
+        </div>
+        <div class="form-field full">
+          <div class="form-hint" id="unit-hint"></div>
+          <div class="form-hint" id="national-id-hint"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="btn-cancel">إلغاء</button>
+        <button type="submit" class="btn-primary">حفظ البيانات</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const AUTH_KEY = 'tenants-auth-v1';
+const SESSION_KEY = 'tenants-session-v1';
+
+function dataKeyForUser(username){ return 'tenants-data__' + username.toLowerCase(); }
+
+function simpleHash(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = (Math.imul(31,h) + str.charCodeAt(i)) | 0; }
+  return 'h' + h.toString(16) + '_' + str.length;
+}
+
+function getAccounts(){
+  try{
+    const raw = localStorage.getItem(AUTH_KEY);
+    if(!raw) return [];
+    const parsed = JSON.parse(raw);
+    if(Array.isArray(parsed)) return parsed;
+    if(parsed && parsed.username) return [parsed];
+    return [];
+  }catch(e){ return []; }
+}
+function setAccounts(list){ localStorage.setItem(AUTH_KEY, JSON.stringify(list)); }
+function findAccount(username){
+  return getAccounts().find(a => a.username.toLowerCase() === (username||'').toLowerCase()) || null;
+}
+function addAccount(rec){
+  const list = getAccounts();
+  list.push(rec);
+  setAccounts(list);
+}
+function updateAccount(username, updates){
+  const list = getAccounts();
+  const idx = list.findIndex(a => a.username.toLowerCase() === username.toLowerCase());
+  if(idx>-1){ list[idx] = { ...list[idx], ...updates }; setAccounts(list); }
+}
+function currentUsername(){
+  const s = sessionStorage.getItem(SESSION_KEY);
+  return s || '';
+}
+function logout(){
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+function changePasswordFlow(){
+  const user = currentUsername();
+  const rec = findAccount(user);
+  const oldPass = prompt('من فضلك أدخل كلمة السر الحالية للتأكيد:');
+  if(oldPass === null) return;
+  if(!rec || simpleHash(oldPass) !== rec.passHash){
+    alert('كلمة السر الحالية غير صحيحة.');
+    return;
+  }
+  const newPass = prompt('اكتب كلمة السر الجديدة (٤ أحرف على الأقل):');
+  if(newPass === null) return;
+  if(newPass.length < 4){ alert('كلمة السر يجب أن تكون ٤ أحرف على الأقل.'); return; }
+  updateAccount(user, { passHash: simpleHash(newPass) });
+  alert('تم تغيير كلمة السر بنجاح.');
+}
+
+let authMode = 'login';
+
+function showAuthScreen(mode){
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  const accounts = getAccounts();
+  authMode = mode || (accounts.length ? 'login' : 'signup');
+  const title = document.getElementById('auth-title');
+  const sub = document.getElementById('auth-sub');
+  const confirmField = document.getElementById('auth-confirm-field');
+  const submitBtn = document.getElementById('auth-submit-btn');
+  const switchEl = document.getElementById('auth-switch');
+  const errEl = document.getElementById('auth-error');
+  errEl.textContent = '';
+  document.getElementById('auth-form').reset();
+
+  if(authMode === 'login'){
+    title.textContent = 'تسجيل الدخول';
+    sub.textContent = 'من فضلك سجّل الدخول للمتابعة';
+    confirmField.style.display = 'none';
+    submitBtn.textContent = 'دخول';
+    switchEl.innerHTML = accounts.length
+      ? `مستخدم جديد؟ <a id="link-to-signup">إنشاء حساب جديد</a>`
+      : '';
+    if(accounts.length === 1) document.getElementById('auth-username').value = accounts[0].username;
+  }else{
+    title.textContent = 'إنشاء حساب جديد';
+    sub.textContent = accounts.length ? 'اختر اسم مستخدم وكلمة سر لحساب جديد منفصل ببياناته الخاصة' : 'أول مرة؟ اختر اسم مستخدم وكلمة سر لحماية البيانات';
+    confirmField.style.display = 'flex';
+    submitBtn.textContent = 'إنشاء الحساب والدخول';
+    switchEl.innerHTML = accounts.length
+      ? `لديك حساب بالفعل؟ <a id="link-to-login">تسجيل الدخول</a>`
+      : '';
+  }
+  const linkSignup = document.getElementById('link-to-signup');
+  if(linkSignup) linkSignup.addEventListener('click', ()=> showAuthScreen('signup'));
+  const linkLogin = document.getElementById('link-to-login');
+  if(linkLogin) linkLogin.addEventListener('click', ()=> showAuthScreen('login'));
+}
+
+function wireAuthForm(){
+  document.getElementById('auth-form').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const errEl = document.getElementById('auth-error');
+    errEl.textContent = '';
+    const username = document.getElementById('auth-username').value.trim();
+    const password = document.getElementById('auth-password').value;
+
+    if(authMode === 'login'){
+      const rec = findAccount(username);
+      if(!rec || simpleHash(password) !== rec.passHash){
+        errEl.textContent = 'اسم المستخدم أو كلمة السر غير صحيحة.';
+        return;
+      }
+      sessionStorage.setItem(SESSION_KEY, rec.username);
+    }else{
+      const confirmPass = document.getElementById('auth-password-confirm').value;
+      if(!username){ errEl.textContent = 'من فضلك اكتب اسم مستخدم.'; return; }
+      if(findAccount(username)){ errEl.textContent = 'اسم المستخدم هذا مستخدم بالفعل، اختر اسمًا آخر.'; return; }
+      if(password.length < 4){ errEl.textContent = 'كلمة السر يجب أن تكون ٤ أحرف على الأقل.'; return; }
+      if(password !== confirmPass){ errEl.textContent = 'كلمة السر وتأكيدها غير متطابقين.'; return; }
+      addAccount({ username, passHash: simpleHash(password) });
+      sessionStorage.setItem(SESSION_KEY, username);
+    }
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    await init();
+  });
+}
+
+function isLoggedIn(){
+  const sess = currentUsername();
+  return !!(sess && findAccount(sess));
+}
+
+let STATE = { tenants: [], settings: { marketName: 'السوق', totalUnits: 0 } };
+let editingId = null;
+let occChart = null, actChart = null;
+
+let currentActionFilter = 'all';
+let currentFinesFilter = 'all';
+
+async function loadState(){
+  try{
+    const key = dataKeyForUser(currentUsername());
+    const raw = localStorage.getItem(key);
+    if(raw){ STATE = JSON.parse(raw); }
+  }catch(e){
+    console.error(e);
+  }
+}
+async function saveState(){
+  try{
+    const key = dataKeyForUser(currentUsername());
+    localStorage.setItem(key, JSON.stringify(STATE));
+  }catch(e){
+    alert('حدث خطأ أثناء حفظ البيانات، حاول مرة أخرى.');
+    console.error(e);
+  }
+}
+
+function uid(){ return 't' + Date.now() + Math.floor(Math.random()*1000); }
+
+function getStatus(endDate){
+  if(!endDate) return { label:'غير محدد', cls:'unknown' };
+  const end = new Date(endDate + 'T23:59:59');
+  const now = new Date();
+  const diffDays = Math.ceil((end - now) / 86400000);
+  if(diffDays < 0) return { label:'منتهي', cls:'expired', diffDays };
+  if(diffDays <= 30) return { label:'قارب على الانتهاء', cls:'expiring', diffDays };
+  return { label:'نشط', cls:'active', diffDays };
+}
+
+const MONTH_NAMES_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const ACTION_LABELS = { new:'تعاقد جديد', transfer:'نقل وحدة', end:'إنهاء تعاقد' };
+
+function dueMonthsForYear(t, year){
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth() + 1;
+  let fromMonth = 1, toMonth = 12;
+  if(t.start){
+    const sy = Number(t.start.slice(0,4)), sm = Number(t.start.slice(5,7));
+    if(sy > year) return [];
+    if(sy === year) fromMonth = sm;
+  }
+  if(t.end){
+    const ey = Number(t.end.slice(0,4)), em = Number(t.end.slice(5,7));
+    if(ey < year) return [];
+    if(ey === year) toMonth = em;
+  }
+  if(year === curYear) toMonth = Math.min(toMonth, curMonth);
+  if(year > curYear) return [];
+  const list = [];
+  for(let m=fromMonth; m<=toMonth; m++) list.push(m);
+  return list;
+}
+
+function getPayments(t, year){
+  if(!t.payments) t.payments = {};
+  if(!t.payments[year]) t.payments[year] = {};
+  return t.payments[year];
+}
+
+function unpaidMonthsForYear(t, year){
+  const due = dueMonthsForYear(t, year);
+  const paid = getPayments(t, year);
+  return due.filter(m => !paid[m]);
+}
+
+function tenantArrears(t){
+  const rent = Number(t.rent) || 0;
+  const curYear = new Date().getFullYear();
+  let startYear = curYear;
+  if(t.start){ startYear = Number(t.start.slice(0,4)); }
+  startYear = Math.max(startYear, 2026); 
+  let unpaidCount = 0;
+  for(let y=startYear; y<=curYear; y++){
+    unpaidCount += unpaidMonthsForYear(t, y).length;
+  }
+  const rentArrears = unpaidCount * rent;
+  const fines = Number(t.fines) || 0;
+  return { unpaidCount, rentArrears, fines, total: rentArrears + fines };
+}
+
+function fmtDate(d){
+  if(!d) return '—';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('ar-EG', { year:'numeric', month:'2-digit', day:'2-digit' });
+}
+function fmtMoney(v){
+  if(v === undefined || v === null || v === '') return '—';
+  return Number(v).toLocaleString('ar-EG') + ' ج.م';
+}
+
+function renderShell(){
+  document.getElementById('app').innerHTML = `
+    <header class="top">
+      <div>
+        <div class="eyebrow">قاعدة بيانات المستأجرين</div>
+        <h1>سجل وحدات ومستأجري السوق</h1>
+        <div class="market-name-edit">
+          <span style="color:var(--muted);font-size:12px;">السوق:</span>
+          <input type="text" id="market-name-input" value="${STATE.settings.marketName || ''}" placeholder="اكتب اسم السوق">
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:12px;">
+        <div class="topbar-user">
+          👤 ${currentUsername()}
+          <button id="btn-change-pass">تغيير كلمة السر</button>
+          <button id="btn-new-account">+ حساب جديد</button>
+          <button id="btn-logout">تسجيل خروج</button>
+        </div>
+        <div class="settings-inline">
+          إجمالي عدد الوحدات:
+          <input type="number" id="total-units-input" min="0" value="${STATE.settings.totalUnits || 0}">
+        </div>
+      </div>
+    </header>
+
+    <div class="kpis">
+      <div class="kpi"><div class="label">عدد المستأجرين المسجَّلين</div><div class="value" id="kpi-tenants">0</div><div class="sub">من إجمالي الوحدات</div></div>
+      <div class="kpi"><div class="label">نسبة الإشغال</div><div class="value" id="kpi-occ">0%</div><div class="sub" id="kpi-occ-sub"></div></div>
+      <div class="kpi"><div class="label">إجمالي الإيرادات الشهري</div><div class="value" id="kpi-rev">0 ج.م</div><div class="sub">من العقود النشطة</div></div>
+      <div class="kpi warn"><div class="label">عقود قربت تنتهي (30 يوم)</div><div class="value warn" id="kpi-exp">0</div><div class="sub">تحتاج متابعة</div></div>
+      <div class="kpi"><div class="label">إجمالي مبالغ التأمين</div><div class="value" id="kpi-deposit">0 ج.م</div><div class="sub">من كل المستأجرين</div></div>
+      <div class="kpi bad"><div class="label">إجمالي الغرامات</div><div class="value bad" id="kpi-fines">0 ج.م</div><div class="sub">الغرامات المستحقة</div></div>
+      <div class="kpi warn"><div class="label">إجمالي المتأخرات</div><div class="value warn" id="kpi-arrears">0 ج.م</div><div class="sub" id="kpi-arrears-sub">الإيجارات غير المدفوعة فقط</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h2>نسبة الإشغال</h2>
+        <div class="desc">وحدات مؤجرة مقابل وحدات شاغرة</div>
+        <div class="chart-wrap">
+          <canvas id="occChart" height="200"></canvas>
+          <div class="chart-center-label"><div class="big" id="occ-center">0%</div><div class="small">إشغال</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>توزيع المستأجرين حسب النشاط</h2>
+        <div class="desc">عدد المحلات لكل نوع نشاط</div>
+        <canvas id="actChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="search-panel">
+      <h2 style="font-family:var(--font-display);font-weight:800;font-size:15px;margin-bottom:12px;color:#fff;">🔍 البحث المتقدم في كشف الوحدات والمستأجرين</h2>
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="ابحث برقم الوحدة، اسم المستأجر الحالي، أو المستأجر السابق...">
+        <select id="global-action-filter" class="filter-select">
+          <option value="all" ${currentActionFilter === 'all' ? 'selected' : ''}>كل الإجراءات</option>
+          <option value="new" ${currentActionFilter === 'new' ? 'selected' : ''}>تعاقد جديد</option>
+          <option value="transfer" ${currentActionFilter === 'transfer' ? 'selected' : ''}>نقل وحدة</option>
+          <option value="end" ${currentActionFilter === 'end' ? 'selected' : ''}>إنهاء تعاقد</option>
+        </select>
+        <!-- فلتر كل الحالات المحدث -->
+        <select id="global-fines-filter" class="filter-select">
+          <option value="all" ${currentFinesFilter === 'all' ? 'selected' : ''}>كل الحالات[cite: 1]</option>
+          <option value="has_fines" ${currentFinesFilter === 'has_fines' ? 'selected' : ''}>عليه غرامات مالية 🛑</option>
+          <option value="no_fines" ${currentFinesFilter === 'no_fines' ? 'selected' : ''}>ليس عليه غرامات ✔️</option>
+          <option value="arrears" ${currentFinesFilter === 'arrears' ? 'selected' : ''}>متأخرات إيجار ⚠️</option>
+          <option value="fully_paid" ${currentFinesFilter === 'fully_paid' ? 'selected' : ''}>دفع كامل الإيجار والغرامات ✨</option>
+        </select>
+      </div>
+      <div class="profile-cards" id="profile-results"></div>
+    </div>
+
+    <div class="table-panel">
+      <div class="table-panel-head">
+        <h2 style="font-family:var(--font-display);font-weight:800;font-size:15px;color:#fff;">قائمة المستأجرين</h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn-ghost" id="btn-import">⬆ استيراد من ملف</button>
+          <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" style="display:none;">
+          <button class="btn-ghost" id="btn-export">⬇ تصدير ملف البيانات</button>
+          <button class="btn-ghost" id="btn-reset-all">إعادة تعيين البيانات</button>
+          <button class="btn-primary" id="btn-add">+ إضافة مستأجر</button>
+        </div>
+      </div>
+      <div id="table-container"></div>
+    </div>
+
+    <footer>
+      <div>البيانات محفوظة تلقائيًا على حسابك ولن يراها غيرك.</div>
+      <div>آخر تحديث: <span class="mono" id="last-update">${new Date().toLocaleString('ar-EG')}</span></div>
+    </footer>
+  `;
+
+  document.getElementById('market-name-input').addEventListener('change', async (e)=>{
+    STATE.settings.marketName = e.target.value;
+    await saveState();
+  });
+  document.getElementById('total-units-input').addEventListener('change', async (e)=>{
+    STATE.settings.totalUnits = Number(e.target.value) || 0;
+    await saveState();
+    renderStats();
+  });
+  
+  document.getElementById('search-input').addEventListener('input', renderSearch);
+  document.getElementById('global-action-filter').addEventListener('change', (e) => {
+    currentActionFilter = e.target.value;
+    renderSearch();
+    renderTable();
+  });
+  document.getElementById('global-fines-filter').addEventListener('change', (e) => {
+    currentFinesFilter = e.target.value;
+    renderSearch();
+    renderTable();
+  });
+
+  document.getElementById('btn-add').addEventListener('click', ()=> openModal(null));
+  document.getElementById('btn-export').addEventListener('click', exportData);
+  document.getElementById('btn-import').addEventListener('click', ()=> document.getElementById('import-file-input').click());
+  document.getElementById('import-file-input').addEventListener('change', handleImportFile);
+  document.getElementById('btn-reset-all').addEventListener('click', async ()=>{
+    if(confirm('هل أنت متأكد من حذف جميع بيانات المستأجرين؟ لا يمكن التراجع عن هذا الإجراء.')){
+      STATE.tenants = [];
+      await saveState();
+      renderAll();
+    }
+  });
+  document.getElementById('btn-logout').addEventListener('click', logout);
+  document.getElementById('btn-change-pass').addEventListener('click', changePasswordFlow);
+  document.getElementById('btn-new-account').addEventListener('click', ()=>{
+    sessionStorage.removeItem(SESSION_KEY);
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    showAuthScreen('signup');
+  });
+
+  renderStats();
+  renderSearch();
+  renderTable();
+}
+
+function renderStats(){
+  const total = STATE.settings.totalUnits || 0;
+  const active = STATE.tenants.filter(t => getStatus(t.end).cls !== 'expired');
+  const occupied = active.length;
+  const vacant = Math.max(total - occupied, 0);
+  const occPct = total > 0 ? Math.round((occupied/total)*100) : 0;
+  const revenue = active.reduce((s,t)=> s + (Number(t.rent)||0), 0);
+  const expiringCount = STATE.tenants.filter(t => getStatus(t.end).cls === 'expiring').length;
+  const totalDeposit = STATE.tenants.reduce((s,t)=> s + (Number(t.deposit)||0), 0);
+  
+  const totalFines = STATE.tenants.reduce((s,t)=> s + (Number(t.fines)||0), 0);
+
+  const arrearsList = STATE.tenants.map(t=> tenantArrears(t));
+  const totalRentArrears = arrearsList.reduce((s,a)=> s + a.rentArrears, 0);
+  const tenantsInArrears = arrearsList.filter(a=> a.rentArrears > 0).length;
+
+  document.getElementById('kpi-tenants').textContent = STATE.tenants.length;
+  document.getElementById('kpi-occ').textContent = occPct + '%';
+  document.getElementById('kpi-occ-sub').textContent = total>0 ? `${occupied} مؤجرة / ${vacant} شاغرة` : 'حدّد إجمالي الوحدات';
+  document.getElementById('kpi-rev').textContent = fmtMoney(revenue);
+  document.getElementById('kpi-exp').textContent = expiringCount;
+  document.getElementById('occ-center').textContent = occPct + '%';
+  document.getElementById('kpi-deposit').textContent = fmtMoney(totalDeposit);
+  document.getElementById('kpi-fines').textContent = fmtMoney(totalFines);
+  document.getElementById('kpi-arrears').textContent = fmtMoney(totalRentArrears);
+  document.getElementById('kpi-arrears-sub').textContent = tenantsInArrears ? `${tenantsInArrears} مستأجر عليهم متأخرات إيجار` : 'لا توجد متأخرات مسجَّلة';
+
+  Chart.defaults.font.family = "'Tajawal', sans-serif";
+  Chart.defaults.color = '#94A3B8';
+
+  const occCtx = document.getElementById('occChart');
+  if(occChart) occChart.destroy();
+  occChart = new Chart(occCtx, {
+    type:'doughnut',
+    data:{ labels:['مؤجرة','شاغرة'], datasets:[{ data:[occupied, vacant], backgroundColor:['#10B981','#1E293B'], borderColor:'#111C2E', borderWidth:3 }] },
+    options:{ cutout:'70%', plugins:{ legend:{ position:'bottom', labels:{font:{size:11}, padding:14} } } }
+  });
+
+  const activityCounts = {};
+  STATE.tenants.forEach(t=>{ const a = t.activity || 'غير محدد'; activityCounts[a] = (activityCounts[a]||0)+1; });
+  const actCtx = document.getElementById('actChart');
+  if(actChart) actChart.destroy();
+  const palette = ['#38BDF8','#A78BFA','#E6C567','#EF4444','#10B981','#F59E0B','#64748B','#FB7185'];
+  actChart = new Chart(actCtx, {
+    type:'doughnut',
+    data:{ labels:Object.keys(activityCounts), datasets:[{ data:Object.values(activityCounts), backgroundColor:palette, borderColor:'#111C2E', borderWidth:3 }] },
+    options:{ cutout:'55%', plugins:{ legend:{ position:'bottom', labels:{font:{size:11}, padding:12} } } }
+  });
+
+  const dl = document.getElementById('activity-list');
+  if(dl){ dl.innerHTML = Object.keys(activityCounts).map(a=>`<option value="${a}">`).join(''); }
+}
+
+function monthGridHTML(t, year){
+  const due = dueMonthsForYear(t, year);
+  const paid = getPayments(t, year);
+  return MONTH_NAMES_AR.map((name, idx)=>{
+    const m = idx + 1;
+    const isDue = due.includes(m);
+    const isPaid = !!paid[m];
+    let cls = 'month-btn';
+    if(isPaid) cls += ' paid';
+    else if(isDue) cls += ' due';
+    else cls += ' future';
+    return `<button type="button" class="${cls}" data-tenant="${t.id}" data-year="${year}" data-month="${m}" ${isDue ? '' : 'disabled'}>${name}${isPaid ? ' ✓' : ''}</button>`;
+  }).join('');
+}
+
+function payYearOptionsHTML(selected){
+  const curYear = new Date().getFullYear();
+  const startYear = 2026;
+  const endYear = Math.max(2026, curYear + 2);
+  const years = [];
+  for(let y = startYear; y <= endYear; y++) years.push(y);
+  return years.map(y => `<option value="${y}" ${y==selected?'selected':''}>${y}</option>`).join('');
+}
+
+function historyLogHTML(t){
+  const hist = (t.history || []).slice().reverse();
+  if(hist.length === 0) return '';
+  const items = hist.map(h => `
+    <div class="history-item">
+      <span class="h-date">${fmtDate(h.date)}</span>
+      <span class="h-type ${h.type}">${ACTION_LABELS[h.type] || h.type}</span>
+      <span class="h-note">${h.note || ''}</span>
+    </div>`).join('');
+  return `<div class="history-log"><div class="title">سجل الإجراءات وتاريخ المستأجرين على الوحدة</div>${items}</div>`;
+}
+
+function profileCardHTML(t){
+  const st = getStatus(t.end);
+  let subLabel = '';
+  if(st.cls === 'expiring') subLabel = ` — يتبقى ${st.diffDays} يوم`;
+  if(st.cls === 'expired') subLabel = ` — منذ ${Math.abs(st.diffDays)} يوم`;
+  const arrears = tenantArrears(t);
+  const year = t._selectedYear || 2026;
+  const actionType = t.actionType || 'new';
+  return `
+    <div class="profile-card ${st.cls}">
+      <div class="profile-head">
+        <div class="name">المستأجر الحالي: ${t.name}</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="action-type-badge ${actionType}">${ACTION_LABELS[actionType]}</span>
+          <span class="status-badge ${st.cls}">${st.label}${subLabel}</span>
+        </div>
+      </div>
+      <div class="profile-grid">
+        <div class="pf-item"><div class="k">🚪 رقم الوحدة</div><div class="v unit">${t.unit || '—'}</div></div>
+        <div class="pf-item"><div class="k">🪪 الرقم القومي</div><div class="v">${t.nationalId || '—'}</div></div>
+        <div class="pf-item"><div class="k">📱 رقم الهاتف</div><div class="v">${t.phone || '—'}</div></div>
+        <div class="pf-item"><div class="k">🏪 النشاط</div><div class="v">${t.activity || '—'}</div></div>
+        <div class="pf-item"><div class="k">💵 الإيجار الشهري</div><div class="v">${fmtMoney(t.rent)}</div></div>
+        <div class="pf-item"><div class="k">🛡️ التأمين</div><div class="v">${fmtMoney(t.deposit)}</div></div>
+        <div class="pf-item"><div class="k">💳 طريقة الدفع</div><div class="v">${t.payment || '—'}</div></div>
+        <div class="pf-item"><div class="k">📅 بداية العقد</div><div class="v">${fmtDate(t.start)}</div></div>
+        <div class="pf-item"><div class="k">⏳ نهاية العقد</div><div class="v">${fmtDate(t.end)}</div></div>
+        <div class="pf-item"><div class="k">⚠️ الغرامات الشخصية</div><div class="v" style="${Number(t.fines)>0?'color:var(--bad); font-weight:700;':''}">${fmtMoney(t.fines)}</div></div>
+      </div>
+
+      <div class="pay-tracker">
+        <div class="pay-tracker-head">
+          <div class="title">متابعة الدفع الشهري — اضغط على الشهر لتأشيره كمدفوع</div>
+          <select class="pay-year-select" data-tenant="${t.id}">${payYearOptionsHTML(year)}</select>
+        </div>
+        <div class="month-grid">${monthGridHTML(t, year)}</div>
+        <div style="margin-top:12px;" class="pay-summary ${arrears.rentArrears > 0 ? 'bad':'ok'}">
+          ${arrears.rentArrears > 0
+            ? `⚠️ متأخرات إيجار عن ${arrears.unpaidCount} شهر (${fmtMoney(arrears.rentArrears)})`
+            : `✔ مسدد كافة متأخرات الإيجار بانتظام`}
+        </div>
+      </div>
+
+      ${historyLogHTML(t)}
+    </div>
+  `;
+}
+
+function wireProfileCardEvents(container){
+  container.querySelectorAll('.month-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(btn.disabled) return;
+      const tid = btn.dataset.tenant, year = Number(btn.dataset.year), month = Number(btn.dataset.month);
+      const t = STATE.tenants.find(x=>x.id===tid);
+      if(!t) return;
+      const payments = getPayments(t, year);
+      payments[month] = !payments[month];
+      await saveState();
+      renderSearch();
+      renderStats();
+      renderTable();
+    });
+  });
+  container.querySelectorAll('.pay-year-select').forEach(sel=>{
+    sel.addEventListener('change', ()=>{
+      const tid = sel.dataset.tenant;
+      const t = STATE.tenants.find(x=>x.id===tid);
+      if(t){ t._selectedYear = Number(sel.value); renderSearch(); }
+    });
+  });
+}
+
+function renderSearch(){
+  const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+  const container = document.getElementById('profile-results');
+  
+  if(!q && currentActionFilter === 'all' && currentFinesFilter === 'all'){ 
+    container.innerHTML = ''; 
+    return; 
+  }
+  
+  let matches = STATE.tenants;
+  
+  if(currentActionFilter !== 'all'){
+    matches = matches.filter(t => (t.actionType || 'new') === currentActionFilter);
+  }
+
+  if(currentFinesFilter !== 'all'){
+    matches = matches.filter(t => {
+      const arrears = tenantArrears(t);
+      const finesVal = Number(t.fines) || 0;
+      if(currentFinesFilter === 'has_fines') return finesVal > 0;
+      if(currentFinesFilter === 'no_fines') return finesVal === 0;
+      if(currentFinesFilter === 'arrears') return arrears.rentArrears > 0;
+      if(currentFinesFilter === 'fully_paid') return arrears.rentArrears === 0 && finesVal === 0;
+      return true;
+    });
+  }
+  
+  if(q){
+    matches = matches.filter(t => {
+      const matchName = (t.name || '').toLowerCase().includes(q);
+      const matchUnit = (t.unit || '').toLowerCase().includes(q);
+      const matchHistory = (t.history || []).some(h => (h.note || '').toLowerCase().includes(q));
+      return matchName || matchUnit || matchHistory;
+    });
+  }
+
+  if(matches.length === 0){
+    container.innerHTML = `<div class="no-result">لا توجد وحدة أو مستأجر مطابق لكلمة البحث أو الفلتر المختار</div>`;
+    return;
+  }
+  container.innerHTML = matches.map(profileCardHTML).join('');
+  wireProfileCardEvents(container);
+}
+
+function renderTable(){
+  const container = document.getElementById('table-container');
+  
+  let filteredTenants = STATE.tenants;
+
+  if(currentActionFilter !== 'all') {
+    filteredTenants = filteredTenants.filter(t => (t.actionType || 'new') === currentActionFilter);
+  }
+
+  if(currentFinesFilter !== 'all'){
+    filteredTenants = filteredTenants.filter(t => {
+      const arrears = tenantArrears(t);
+      const finesVal = Number(t.fines) || 0;
+      if(currentFinesFilter === 'has_fines') return finesVal > 0;
+      if(currentFinesFilter === 'no_fines') return finesVal === 0;
+      if(currentFinesFilter === 'arrears') return arrears.rentArrears > 0;
+      if(currentFinesFilter === 'fully_paid') return arrears.rentArrears === 0 && finesVal === 0;
+      return true;
+    });
+  }
+
+  if(filteredTenants.length === 0){
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="big-icon">🗂️</div>
+        <div style="margin-bottom:12px;">لا يوجد مستأجرين مطابقين للفلتر أو البحث الحالي.</div>
+        ${STATE.tenants.length === 0 ? `<button class="btn-primary" id="btn-add-empty">+ إضافة أول مستأجر</button>` : ''}
+      </div>`;
+    const btnEmpty = document.getElementById('btn-add-empty');
+    if(btnEmpty) btnEmpty.addEventListener('click', ()=> openModal(null));
+    return;
+  }
+
+  const rows = filteredTenants.map(t=>{
+    const st = getStatus(t.end);
+    const arrears = tenantArrears(t);
+    const actionType = t.actionType || 'new';
+    return `
+      <tr>
+        <td class="mono" style="font-weight:700; color:var(--brass);">${t.unit || '—'}</td>
+        <td>${t.name}</td>
+        <td class="mono">${t.nationalId || '—'}</td>
+        <td class="mono">${t.phone || '—'}</td>
+        <td>${t.activity || '—'}</td>
+        <td class="mono">${fmtMoney(t.rent)}</td>
+        <td class="mono" style="${arrears.rentArrears>0?'color:var(--bad);font-weight:700;':''}">${arrears.rentArrears>0 ? fmtMoney(arrears.rentArrears) : '—'}</td>
+        <td class="mono" style="${Number(t.fines)>0?'color:var(--bad);font-weight:700;':''}">${Number(t.fines)>0 ? fmtMoney(t.fines) : '—'}</td>
+        <td class="mono">${fmtDate(t.end)}</td>
+        <td><span class="status-badge ${st.cls}">${st.label}</span></td>
+        <td>
+          <div class="row-actions">
+            <button class="icon-btn edit" data-id="${t.id}" title="تعديل">✎</button>
+            <button class="icon-btn del" data-id="${t.id}" title="حذف">🗑</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+  
+  container.innerHTML = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>رقم الوحدة</th><th>اسم المستأجر</th><th>الرقم القومي</th><th>الهاتف</th><th>النشاط</th><th>الإيجار</th><th>متأخرات الإيجار</th><th>الغرامات</th><th>نهاية العقد</th><th>الحالة</th><th>إجراءات</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  container.querySelectorAll('.icon-btn.edit').forEach(b=> b.addEventListener('click', ()=> openModal(b.dataset.id)));
+  container.querySelectorAll('.icon-btn.del').forEach(b=> b.addEventListener('click', ()=> deleteTenant(b.dataset.id)));
+}
+
+function exportData(){
+  if(STATE.tenants.length === 0){
+    alert('لا يوجد بيانات لتصديرها بعد.');
+    return;
+  }
+  const rows = STATE.tenants.map(t=>{
+    const st = getStatus(t.end);
+    const arrears = tenantArrears(t);
+    return {
+      'رقم الوحدة': t.unit || '',
+      'اسم المستأجر': t.name || '',
+      'الرقم القومي': t.nationalId || '',
+      'رقم الهاتف': t.phone || '',
+      'نوع النشاط': t.activity || '',
+      'الإيجار الشهري (ج.م)': t.rent || '',
+      'مبلغ التأمين (ج.م)': t.deposit || '',
+      'طريقة الدفع': t.payment || '',
+      'تاريخ بداية العقد': t.start || '',
+      'تاريخ نهاية العقد': t.end || '',
+      'الحالة': st.label,
+      'نوع الإجراء': ACTION_LABELS[t.actionType || 'new'],
+      'متأخرات الإيجار (ج.م)': arrears.rentArrears || '',
+      'الغرامات (ج.م)': t.fines || '',
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'المستأجرون');
+  const marketName = (STATE.settings.marketName || 'السوق').trim();
+  const dateStr = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `بيانات-مستأجري-${marketName}-${dateStr}.xlsx`);
+}
+
+const IMPORT_COLUMN_MAP = {
+  'اسم المستأجر': 'name',
+  'الرقم القومي': 'nationalId',
+  'رقم الهاتف': 'phone',
+  'رقم الوحدة': 'unit',
+  'نوع النشاط': 'activity',
+  'الإيجار الشهري (ج.م)': 'rent',
+  'مبلغ التأمين (ج.م)': 'deposit',
+  'طريقة الدفع': 'payment',
+  'تاريخ بداية العقد': 'start',
+  'تاريخ نهاية العقد': 'end',
+  'الغرامات (ج.م)': 'fines',
+};
+
+function normalizeDate(val){
+  if(val === undefined || val === null || val === '') return '';
+  if(val instanceof Date && !isNaN(val)){
+    return val.toISOString().slice(0,10);
+  }
+  if(typeof val === 'number' && window.XLSX && XLSX.SSF){
+    const d = XLSX.SSF.parse_date_code(val);
+    if(d){ return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`; }
+  }
+  const s = String(val).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  const parsed = new Date(s);
+  if(!isNaN(parsed)) return parsed.toISOString().slice(0,10);
+  return s;
+}
+
+async function handleImportFile(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type:'array', cellDates:true });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval:'' });
+    if(rows.length === 0){
+      alert('الملف فارغ أو لا يحتوي على بيانات صالحة.');
+      return;
+    }
+    let added = 0, updated = 0, skipped = 0;
+    rows.forEach(r=>{
+      const rec = {};
+      Object.keys(IMPORT_COLUMN_MAP).forEach(col=>{
+        if(r[col] !== undefined) rec[IMPORT_COLUMN_MAP[col]] = String(r[col]).trim();
+      });
+      if(r['تاريخ بداية العقد'] !== undefined) rec.start = normalizeDate(r['تاريخ بداية العقد']);
+      if(r['تاريخ نهاية العقد'] !== undefined) rec.end = normalizeDate(r['تاريخ نهاية العقد']);
+      if(!rec.name || !rec.unit){ skipped++; return; }
+
+      const existingIdx = STATE.tenants.findIndex(t => t.unit === rec.unit);
+      if(existingIdx > -1){
+        rec.id = STATE.tenants[existingIdx].id;
+        STATE.tenants[existingIdx] = { ...STATE.tenants[existingIdx], ...rec };
+        updated++;
+      }else{
+        rec.id = uid();
+        STATE.tenants.push(rec);
+        added++;
+      }
+    });
+    await saveState();
+    renderAll();
+    let msg = `تم الاستيراد بنجاح ✅\nمستأجرين جدد: ${added}\nمستأجرين تم تحديث بياناتهم: ${updated}`;
+    if(skipped) msg += `\nصفوف تم تجاهلها (اسم أو رقم وحدة ناقص): ${skipped}`;
+    alert(msg);
+  }catch(err){
+    console.error(err);
+    alert('حدث خطأ أثناء قراءة الملف. تأكد أنه ملف Excel/CSV صالح ومطابق لتنسيق التصدير.');
+  }finally{
+    e.target.value = '';
+  }
+}
+
+async function deleteTenant(id){
+  const t = STATE.tenants.find(x=>x.id===id);
+  if(!t) return;
+  if(confirm(`هل تريد حذف بيانات "${t.name}"؟`)){
+    STATE.tenants = STATE.tenants.filter(x=>x.id!==id);
+    await saveState();
+    renderAll();
+  }
+}
+
+function toggleActionTypeFields(){
+  const val = document.getElementById('f-action-type').value;
+  document.getElementById('prev-unit-field').style.display = (val === 'transfer') ? 'flex' : 'none';
+}
+
+function openModal(id){
+  editingId = id;
+  const t = id ? STATE.tenants.find(x=>x.id===id) : null;
+  document.getElementById('modal-title').textContent = t ? 'تعديل بيانات مستأجر' : 'إضافة مستأجر جديد';
+  document.getElementById('f-name').value = t?.name || '';
+  document.getElementById('f-action-type').value = t?.actionType || 'new';
+  document.getElementById('f-prev-unit').value = '';
+  document.getElementById('f-phone').value = t?.phone || '';
+  document.getElementById('f-national-id').value = t?.nationalId || '';
+  document.getElementById('f-unit').value = t?.unit || '';
+  document.getElementById('f-activity').value = t?.activity || '';
+  document.getElementById('f-rent').value = t?.rent || '';
+  document.getElementById('f-deposit').value = t?.deposit || '';
+  document.getElementById('f-payment').value = t?.payment || 'نقدي';
+  document.getElementById('f-fines').value = t?.fines || '';
+  document.getElementById('f-start').value = t?.start || '';
+  document.getElementById('f-end').value = t?.end || '';
+  toggleActionTypeFields();
+  checkUnitHint();
+  checkNationalIdHint();
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('show');
+  editingId = null;
+}
+
+function checkUnitHint(){
+  const unit = document.getElementById('f-unit').value.trim();
+  const hint = document.getElementById('unit-hint');
+  if(!unit){ hint.textContent=''; return; }
+  const conflict = STATE.tenants.find(t => t.unit === unit && t.id !== editingId && getStatus(t.end).cls !== 'expired');
+  hint.textContent = conflict ? `⚠️ هذه الوحدة مؤجرة بالفعل حالياً لـ "${conflict.name}"` : '';
+}
+
+function checkNationalIdHint(){
+  const nid = document.getElementById('f-national-id').value.trim();
+  const hint = document.getElementById('national-id-hint');
+  if(!nid){ hint.textContent=''; return; }
+  if(!/^\d{14}$/.test(nid)){
+    hint.textContent = '⚠️ الرقم القومي يجب أن يتكون من 14 رقمًا';
+    return;
+  }
+  const dup = STATE.tenants.find(t => t.nationalId === nid && t.id !== editingId);
+  hint.textContent = dup ? `⚠️ هذا الرقم القومي مسجَّل بالفعل لـ "${dup.name}"` : '';
+}
+
+function renderAll(){ renderShell(); }
+
+document.addEventListener('DOMContentLoaded', bootstrap);
+
+function bootstrap(){
+  wireAuthForm();
+  if(isLoggedIn()){
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    init();
+  }else{
+    showAuthScreen();
+  }
+}
+
+function wireModalStaticHandlers(){
+  document.getElementById('btn-cancel').addEventListener('click', closeModal);
+  document.getElementById('modal-overlay').addEventListener('click', (e)=>{ if(e.target.id==='modal-overlay') closeModal(); });
+  document.getElementById('f-unit').addEventListener('input', checkUnitHint);
+  document.getElementById('f-national-id').addEventListener('input', checkNationalIdHint);
+  document.getElementById('f-action-type').addEventListener('change', toggleActionTypeFields);
+  document.getElementById('tenant-form').addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const name = document.getElementById('f-name').value.trim();
+    const unit = document.getElementById('f-unit').value.trim();
+    if(!name || !unit){ return; }
+    const actionType = document.getElementById('f-action-type').value;
+    const prevUnit = document.getElementById('f-prev-unit').value.trim();
+    const existing = editingId ? STATE.tenants.find(x=>x.id===editingId) : null;
+    const today = new Date().toISOString().slice(0,10);
+
+    const record = {
+      id: editingId || uid(),
+      name,
+      phone: document.getElementById('f-phone').value.trim(),
+      nationalId: document.getElementById('f-national-id').value.trim(),
+      unit,
+      activity: document.getElementById('f-activity').value.trim(),
+      rent: document.getElementById('f-rent').value,
+      deposit: document.getElementById('f-deposit').value,
+      payment: document.getElementById('f-payment').value,
+      fines: document.getElementById('f-fines5' || 'f-fines').value || document.getElementById('f-fines').value,
+      start: document.getElementById('f-start').value,
+      end: document.getElementById('f-end').value,
+      actionType,
+      payments: existing?.payments || {},
+      history: existing?.history ? existing.history.slice() : [],
+    };
+
+    const prevActionType = existing?.actionType;
+    if(!existing || actionType !== prevActionType || (existing && existing.name !== name)){
+      let note = '';
+      if(actionType === 'new') note = `تعاقد جديد للمستأجر "${name}" في وحدة ${unit} بدءاً من ${record.start || 'اليوم'}`;
+      else if(actionType === 'transfer') note = `نقل المستأجر "${name}" من وحدة ${prevUnit || '—'} إلى وحدة ${unit}`;
+      else if(actionType === 'end') note = `إنهاء تعاقد المستأجر "${name}" للوحدة ${unit} بتاريخ ${record.end || today}`;
+      record.history.push({ date: today, type: actionType, note });
+      if(actionType === 'end' && !record.end) record.end = today;
+    }
+
+    if(editingId){
+      const idx = STATE.tenants.findIndex(x=>x.id===editingId);
+      if(idx>-1) STATE.tenants[idx] = record;
+    }else{
+      STATE.tenants.push(record);
+    }
+    await saveState();
+    closeModal();
+    renderAll();
+  });
+}
+
+async function init(){
+  await loadState();
+  document.getElementById('loading').remove?.();
+  renderShell();
+  wireModalStaticHandlers();
+}
+</script>
+</body>
+</html>
